@@ -10,6 +10,6 @@
 .venv/
 .ckpts/
 emissions/
-models/
 data/
+corrupt-train/
 __pycache__/

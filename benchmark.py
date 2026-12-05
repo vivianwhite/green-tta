@@ -101,7 +101,7 @@ def parse_args():
         "--imagenet",
         type=str,
         default=os.getenv("IMAGENET_DIR"),
-        help="path to imagenet directory - only required for EATA and oracles",
+        help="path to imagenet directory - required for EATA, FOA, and generating corrupted train set for oracles",
     )
     parser.add_argument(
         "--overwrite", action="store_true", help="whether to overwrite a saved seed"
@@ -119,16 +119,33 @@ def main():
     load_dotenv(".env")
     args = parse_args()
     device = torch.device("cuda")
+    if not torch.cuda.is_available():
+        sys.exit("[error] CUDA GPU not found. This version of the benchmark requires a GPU")
     set_seeds(args.seed)
     emissions_dir = "./emissions"
     os.makedirs(emissions_dir, exist_ok=True)
     api_key = os.getenv("CODECARBON_API_KEY")
     experiment_id = os.getenv("CODECARBON_EXPERIMENT_ID")
     if args.use_electricitymaps:
-        electricitymaps_api_token = os.getenv("ELECTRICITYMAPS_API_TOKEN")
+        electricitymaps_api_token = os.getenv("ELECTRICITYMAPS_API_KEY")
+        if not electricitymaps_api_token:
+            sys.exit("[error] --use_electricitymaps needs ELECTRICITYMAPS_API_KEY set in .env.")
     else:
         electricitymaps_api_token = None
+    if not args.imagenet_c or not os.path.isdir(args.imagenet_c):
+        sys.exit(
+            "[error]: ImageNet-C directory not found. Pass --imagenet_c /path/to/imagenet-c "
+            " or set IMAGENET_C_DIR in .env"
+        )
+    needs_imagenet = args.method in ['eata', 'foa']
+    if needs_imagenet and (not args.imagenet or not os.path.isdir(args.imagenet)):
+        sys.exit(
+            f"[error]: {args.method} needs clean ImageNet samples. Pass --imagenet /path/to/imagenet "
+            "or set IMAGENET_DIR in .env"
+        )
     save_to_api = all([api_key, experiment_id])
+    if bool(api_key) != bool(experiment_id):
+        print("[warning] set both CODECARBON_API_KEY and CODECARBON_EXPERIMENT_ID in .env to upload. ")
     r_dir = "./results/benchmark/"
     os.makedirs(r_dir, exist_ok=True)
 
@@ -158,6 +175,7 @@ def main():
         method_name = args.method
     fmt_str = f"{args.setting}_{args.model}_{method_name}_{args.seed}"
     results = f"{r_dir}/{fmt_str}.csv"
+    partial = results + ".partial"
     agg_results = f"{r_dir}/{args.setting}_agg_log.csv"
 
     # if result exists, skip, or use --overwrite
@@ -168,7 +186,6 @@ def main():
             )
             sys.exit(0)
         print(f"[overwrite] rerunning {results}")
-        os.remove(results)
         if os.path.isfile(agg_results):
             agg = pd.read_csv(agg_results, dtype=str)
             keep = ~(
@@ -179,8 +196,10 @@ def main():
             agg[keep].to_csv(agg_results, index=False, lineterminator="\n")
 
     # create headers if files are new
-    if not os.path.isfile(results):
-        with open(results, "w", newline="") as f:
+    if os.path.isfile(partial):
+        print(f"[info] removing incomplete results from earlier failed run: {partial}")
+        os.remove(partial)
+    with open(partial, "w", newline="") as f:
             csv.writer(f, lineterminator="\n").writerow(
                 ["corruption", "severity", "accuracy", "kwh", "kgco2eq", "seconds"]
             )
@@ -237,7 +256,7 @@ def main():
         tracker.start()
         start = time.time()
         print(f"--- {corrupt},{args.setting},{args.method} ---")
-
+        
         loader = get_corruption_dataloader(
             corrupt_name=corrupt,
             transform=transform,
@@ -357,7 +376,7 @@ def main():
         print("Emissions (kg): ", emissions_kg)
         end = time.time()
         total = end - start
-        with open(results, mode="a", newline="") as f:
+        with open(partial, mode="a", newline="") as f:
             writer = csv.writer(f, lineterminator="\n")
             writer.writerow(
                 [corrupt, args.level, f"{acc:.4f}", energy_kwh, emissions_kg, total]
@@ -392,6 +411,7 @@ def main():
                 args.seed,
             ]
         )
+    os.replace(partial, results)
 
 
 if __name__ == "__main__":

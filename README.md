@@ -18,8 +18,8 @@ For L-TTA, we use warmed-up stem layer weights from the original implementation.
 
 #### Data
 * ImageNet-C can be downloaded from [https://zenodo.org/records/2235448](https://zenodo.org/records/2235448). 
-* ImageNet (clean) is needed for EATA's Fisher matrices (2,000 training images) and for the
-fine-tuning oracles (corrupted training subsets). ImageNet requires registration and
+* ImageNet (clean) is needed for EATA's Fisher matrices (2,000 training images), for FOA source domain statistics, and to generate corrupted training subsets for the
+fine-tuning oracles. ImageNet requires registration and
 agreement to its terms at [https://image-net.org/download-images](https://image-net.org/download-images).
 * Pass the dataset paths with `--imagenet_c /path/to/ImageNet-C` and `--imagenet /path/to/ImageNet` or set as environment variables; see `.env.example`.
 

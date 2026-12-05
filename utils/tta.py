@@ -191,13 +191,13 @@ def setup_tta(args, method_name, base_model, device):
         ckpt = torch.load(warmup_ckpt, map_location=device, weights_only=False)
         sd = ckpt["state_dict"]
         model.load_state_dict(sd, strict=False)
-        return LTTAWrapper(model, optimizer)
+        return LTTAWrapper(model, optimizer), None
 
     elif args.method == "foa":
         model.eval()
         model.requires_grad_(False)
         model = PromptViT(model, 3).to(device)
-        model = FOA(model=model, fitness_lambda=0.4, popsize=args.foa_popsize)
+        model = FOA(model=model, fitness_lambda=0.4, popsize=2)
 
         transform_clean = transforms.Compose(
             [
@@ -212,7 +212,7 @@ def setup_tta(args, method_name, base_model, device):
         )
 
         clean_dataset = datasets.ImageFolder(
-            root="{args.imagenet}/val", transform=transform_clean
+            root=f"{args.imagenet}/val", transform=transform_clean
         )
 
         indices = list(range(200))

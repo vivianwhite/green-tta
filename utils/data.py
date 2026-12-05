@@ -1,5 +1,6 @@
 import glob
 import os
+import sys
 
 import numpy as np
 import torch
@@ -57,7 +58,11 @@ def make_corrupted_trainset(
         print(f"[skip] {save_dir} already has {n_samples} images")
         return save_dir
     os.makedirs(save_dir, exist_ok=True)
-
+    if not train_dir or not os.path.isdir(train_dir):
+        sys.exit(
+        "[error] ImageNet directory not found. Pass --imagenet /path/to/imagenet "
+        "or set IMAGENET_DIR in .env."
+    )
     x_train_clean, y_train_clean = load_imagenet_train(
         n_examples=n_samples, data_dir=train_dir, seed=seed
     )

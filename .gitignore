@@ -1,0 +1,15 @@
+*.sif
+*.png
+*.log
+*.pdf
+*.jpg
+*.pyc
+*.env
+*.sh
+*.csv
+.venv/
+.ckpts/
+emissions/
+models/
+data/
+__pycache__/

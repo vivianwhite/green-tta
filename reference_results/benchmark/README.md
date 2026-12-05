@@ -1,0 +1,1 @@
+Note: lines 1-34 in `continual_agg_log.csv` and lines 2-58 in `episodic_agg_log.csv` saved incorrect LR values (a default of 1.00E-5), instead of the LRs they ran with (defined in `utils/tta.py`). We have since fixed the issue, and all subsequent lines save the correct LR.

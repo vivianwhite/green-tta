@@ -8,6 +8,7 @@ import pandas as pd
 import torch
 from torchvision import transforms
 from tqdm import tqdm
+from dotenv import load_dotenv
 
 from utils.data import get_corruption_dataloader
 from utils.misc import load_base_model, set_seeds
@@ -22,8 +23,8 @@ def parse_args():
         default="resnet50",
         choices=[
             "resnet50",
-            "resnet50-gn",
             "vit",
+            "vit-s",
             "efficientnet",
             "mobilenet-conv",
             "mobilenet-hybrid",
@@ -39,7 +40,6 @@ def parse_args():
             "sar",
             "lame",
             "ltta",
-            "come",
             "foa",
             "oracle",
             "eta",
@@ -67,7 +67,7 @@ def parse_args():
     parser.add_argument(
         "--beta",
         type=float,
-        default=1.0,
+        default=2.0,
         help="budget as a multiple of plain-inference energy (>= 1)",
     )
     parser.add_argument(
@@ -83,20 +83,20 @@ def parse_args():
     parser.add_argument(
         "--imagenet_c",
         type=str,
-        default="/datasets/imagenet-c",
+        default=os.getenv("IMAGENET_C_DIR"),
         help="path to imagenet-c directory",
     )
     parser.add_argument(
         "--imagenet",
         type=str,
-        default="/datasets/imagenet",
+        default=os.getenv("IMAGENET_DIR"),
         help="path to imagenet directory",
     )
     return parser.parse_args()
 
 
 def load_cost(zeus_csv, seed, model, method):
-    df = pd.read_csv("results/zeus/gaussian_noise_lvl_5.csv")
+    df = pd.read_csv(zeus_csv)
     df = df[df.seed != 0]
     df = df[df.model == model]
     cols = ["setup", "forward", "backward", "optimizer", "method_specific"]
@@ -170,6 +170,7 @@ def delayed_eval_energy(model, data_loader, C, device, delay=0):
 
 
 def main():
+    load_dotenv(".env")
     args = parse_args()
     device = torch.device("cuda")
     set_seeds(args.seed)
@@ -213,7 +214,7 @@ def main():
         ]
     )
     loaders = {
-        c: get_corruption_dataloader(c, transform, 5, args.imagenet_c)
+        c: get_corruption_dataloader(c, transform, 5, str(args.imagenet_c))
         for c in corruptions
     }
     T = sum(len(l) for l in loaders.values())  # total incoming batches

@@ -1,3 +1,5 @@
+### Note: Several fuunctions in this script were generated with Claude Sonnet 5.5.
+
 import argparse
 import csv
 import math

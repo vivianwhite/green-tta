@@ -2,6 +2,7 @@ import argparse
 import csv
 import math
 import os
+import sys
 
 import numpy as np
 import pandas as pd
@@ -97,11 +98,17 @@ def parse_args():
 
 def load_cost(zeus_csv, seed, model, method):
     df = pd.read_csv(zeus_csv)
-    df = df[df.seed != 0]
+    required = df[(df["model"] == model) & (df["method"] == method)]
+    if required.empty:
+        sys.exit(f"[error] {zeus_csv} is missing results needed for {model}, {method}\n"
+                 "Run profile_zeus.py first, "
+                 "or pass --zeus_csv reference_results/zeus/gaussian_noise_lvl_5.csv "
+                 "to use the published results.")
+
+    # df = df[df.seed != 0]
     df = df[df.model == model]
     cols = ["setup", "forward", "backward", "optimizer", "method_specific"]
     df = df.groupby(["method"])[cols].mean()
-    print(df)
     e_base = df.loc["baseline", "forward"]
     costs = {
         m: (r.forward + r.backward + r.optimizer + r.method_specific, r.setup)
@@ -173,12 +180,36 @@ def main():
     load_dotenv(".env")
     args = parse_args()
     device = torch.device("cuda")
+    if not torch.cuda.is_available():
+        sys.exit("[error] CUDA GPU not found. This version of the benchmark requires a GPU")
     set_seeds(args.seed)
+    emissions_dir = "./emissions/bounded"
+    os.makedirs(emissions_dir, exist_ok=True)
     api_key = os.getenv("CODECARBON_API_KEY")
     experiment_id = os.getenv("CODECARBON_EXPERIMENT_ID")
     save_to_api = all([api_key, experiment_id])
+    if bool(api_key) != bool(experiment_id):
+        print("[warning] set both CODECARBON_API_KEY and CODECARBON_EXPERIMENT_ID in .env to upload. ")
+
+    if not args.imagenet_c or not os.path.isdir(args.imagenet_c):
+        sys.exit(
+            "[error]: ImageNet-C directory not found. Pass --imagenet_c /path/to/imagenet-c "
+            " or set IMAGENET_C_DIR in .env"
+        )
+    needs_imagenet = args.method in ['eata', 'foa']
+    if needs_imagenet and (not args.imagenet or not os.path.isdir(args.imagenet)):
+        sys.exit(
+            f"[error]: {args.method} needs clean ImageNet samples. Pass --imagenet /path/to/imagenet "
+            "or set IMAGENET_DIR in .env"
+        )
     r_dir = "results/energy_bounded.csv"
-    emissions_dir = "./emissions/bounded"
+    os.makedirs(r_dir, exist_ok=True)
+
+    if not os.path.isfile(args.zeus_csv):
+        sys.exit(f"[error] results file not found: {args.zeus_csv}\n"
+             "Run profile_zeus.py first, "
+             "or pass --zeus_csv reference_results/zeus/gaussian_noise_lvl_5.csv "
+             "to use the published results.")
 
     corruptions = [
         "gaussian_noise",

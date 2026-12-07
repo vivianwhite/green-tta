@@ -15,6 +15,7 @@ from torch.utils.data import DataLoader, TensorDataset
 from torchvision import datasets, transforms
 from tqdm import tqdm
 from zeus.monitor import ZeusMonitor
+from dotenv import load_dotenv
 
 from methods import (
     FOA,
@@ -76,26 +77,45 @@ def parse_args():
     )
     parser.add_argument("--ft_percent", type=float, help="amt of data to finetune on")
     parser.add_argument(
-        "--imagenet_c", type=str, required=True, help="path to imagenet_c directory"
+        "--imagenet_c", 
+        type=str, 
+        default=os.getenv("IMAGENET_C_DIR"),
+        help="path to imagenet_c directory"
     )
     parser.add_argument(
         "--imagenet",
         type=str,
-        default="/datasets/imagenet",
+        default=os.getenv("IMAGENET_DIR"),
         help="path to imagenet directory",
     )
     return parser.parse_args()
 
 
 def main():
+    load_dotenv(".env")
     args = parse_args()
     device = torch.device("cuda")
+    if not torch.cuda.is_available():
+        sys.exit("[error] CUDA GPU not found. This version of the benchmark requires a GPU")
     set_seeds(args.seed)
     log_dir = "gaussian_noise_lvl_5.csv"
     r_dir = "./results/zeus"
     results = f"{r_dir}/{log_dir}"
     exists = os.path.isfile(results)
     os.makedirs(r_dir, exist_ok=True)
+
+    if not args.imagenet_c or not os.path.isdir(args.imagenet_c):
+        sys.exit(
+            "[error]: ImageNet-C directory not found. Pass --imagenet_c /path/to/imagenet-c "
+            " or set IMAGENET_C_DIR in .env"
+        )
+    needs_imagenet = args.method in ['eata', 'foa']
+    if needs_imagenet and (not args.imagenet or not os.path.isdir(args.imagenet)):
+        sys.exit(
+            f"[error]: {args.method} needs clean ImageNet samples. Pass --imagenet /path/to/imagenet "
+            "or set IMAGENET_DIR in .env"
+        )
+
     if args.method == "oracle":
         method_name = f"oracle_{args.ft_percent}"
     else:

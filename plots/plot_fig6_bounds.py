@@ -1,7 +1,32 @@
 import cblind as cb
+import argparse
+import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Plot benchmark")
+    parser.add_argument(
+        "--results_dir", 
+        type=str, 
+        default="results",
+        help="location of zeus results file",
+    )
+    parser.add_argument(
+        "--out",
+        type=str,
+        default="plots",
+        help="directory to save plots in",
+    )
+    parser.add_argument("--reference", action="store_true",
+        help="use the published results in reference_results/")
+    return parser.parse_args()
+
+args = parse_args()
+os.makedirs(args.out, exist_ok=True)
+if args.reference:
+    args.results_dir="reference_results"
 
 plt.rcParams.update({"font.size": 16})
 plt.rcParams.update({"axes.titlesize": 20})
@@ -59,13 +84,11 @@ def summarize(df, model):
 
 
 models = ["resnet50", "vit"]
-data = pd.read_csv("results/energy_bounded.csv")
+data = pd.read_csv(f"{args.results_dir}/energy_bounded.csv")
 data = data[data["method"] != "come"]
 fig, axes = plt.subplots(2, 1, figsize=(8, 10), sharex=True)
 for i, model in enumerate(models):
     g = summarize(data, model)
-    print(model)
-    print(g.round(2).to_string(index=False))
     for m, d in g.groupby("method"):
         name, color, marker = STYLE.get(m, (m, "k", "o"))
         d = d.sort_values("energy")
@@ -181,7 +204,8 @@ axes[0].set_xticks([])
 axes[1].set_xticks([1, 1.25, 1.5, 2, 3, 4, 6, 14])
 axes[0].set_title("ResNet-50")
 axes[1].set_title("ViT-B")
-fig.savefig("plots/fig6_bounds.png", dpi=200, bbox_inches="tight")
+fig.savefig(f"{args.out}/fig6_bounds.png", dpi=200, bbox_inches="tight")
+print(f"Saved plot to {args.out}/")
 
 
 def energy_to_reach(energies, accs, target):
@@ -208,6 +232,7 @@ def equal_accuracy_table(g, source_acc, targets, methods):
         rows[m] = [energy_to_reach(e, a, t) for t in targets]
     return pd.DataFrame(rows, index=[f"{t:.1f}%" for t in targets]).T
 
+### Below is the code for generating Table 4 results
 
 g_resnet = summarize(data, "resnet50")
 g_vit = summarize(data, "vit")

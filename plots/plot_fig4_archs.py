@@ -1,5 +1,31 @@
+import argparse
 import matplotlib.pyplot as plt
 import pandas as pd
+import os
+
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Plot benchmark")
+    parser.add_argument(
+        "--results_dir", 
+        type=str, 
+        default="results",
+        help="location of benchmark results files",
+    )
+    parser.add_argument(
+        "--out",
+        type=str,
+        default="plots",
+        help="directory to save pots in",
+    )
+    parser.add_argument("--reference", action="store_true",
+        help="use the published results in reference_results/")
+    return parser.parse_args()
+
+args = parse_args()
+os.makedirs(args.out, exist_ok=True)
+if args.reference:
+    args.results_dir="reference_results"
 
 rightarrow = "\u2192"
 plt.rcParams.update({"font.size": 16})
@@ -28,7 +54,7 @@ model_info = {
 
 fig, axes = plt.subplots(figsize=(9, 5))
 for i, setting in enumerate(["episodic"]):
-    data = pd.read_csv(f"results/benchmark/{setting}_agg_log.csv")
+    data = pd.read_csv(f"{args.results_dir}/benchmark/{setting}_agg_log.csv")
     for model in models:
         data_model = data[data["model"] == model]
         data_filtered = data_model[data_model["seed"] != 0]
@@ -80,9 +106,6 @@ for i, setting in enumerate(["episodic"]):
             "kwh_std"
         ].values[0]
 
-        print(f"{model} acc:", round(method_acc_mean, 3))
-        print(f"{model} std:", round(method_acc_std, 3))
-        print("KWh difference:", round(method_kwh_mean - baseline_kwh_mean, 3))
         if i == 0 and model == "resnet50":  # only plot the TTA/inference labels once
             plt.scatter(
                 method_kwh_mean,
@@ -170,4 +193,5 @@ import matplotlib
 
 axes.get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
 plt.tight_layout()
-plt.savefig("plots/fig4_archs.png", dpi=300)
+plt.savefig(f"{args.out}/fig4_archs.png", dpi=300)
+print(f"Saved plot to {args.out}/")

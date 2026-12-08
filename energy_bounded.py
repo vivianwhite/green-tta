@@ -82,6 +82,8 @@ def parse_args():
         help="seed-averaged Zeus costs: model,method,setup,forward,"
         "backward,optimizer,method_specific",
     )
+    parser.add_argument("--reference", action="store_true",
+        help="use the published results in reference_results/")
     parser.add_argument("--batch_size", type=int, default=64)
     parser.add_argument(
         "--imagenet_c",
@@ -181,6 +183,8 @@ def delayed_eval_energy(model, data_loader, C, device, delay=0):
 def main():
     load_dotenv(".env")
     args = parse_args()
+    if args.reference:
+        args.zeus_csv = "reference_results/zeus/gaussian_noise_lvl_5.csv"
     device = torch.device("cuda")
     if not torch.cuda.is_available():
         sys.exit("[error] CUDA GPU not found. This version of the benchmark requires a GPU")
@@ -210,8 +214,7 @@ def main():
     if not os.path.isfile(args.zeus_csv):
         sys.exit(f"[error] results file not found: {args.zeus_csv}\n"
              "Run profile_zeus.py first, "
-             "or pass --zeus_csv reference_results/zeus/gaussian_noise_lvl_5.csv "
-             "to use the published results.")
+             "or pass --reference to use the published results.")
 
     corruptions = [
         "gaussian_noise",

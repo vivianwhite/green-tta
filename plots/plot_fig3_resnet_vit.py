@@ -1,10 +1,29 @@
+import argparse
 import pickle
+import os
 
 import cblind as cb
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Plot benchmark")
+    parser.add_argument(
+        "--results_dir", 
+        type=str, 
+        default="results",
+        help="location of benchmark results files",
+    )
+    parser.add_argument(
+        "--out",
+        type=str,
+        default="plots",
+        help="directory to save pots in",
+    )
+    parser.add_argument("--reference", action="store_true",
+        help="use the published results in reference_results/")
+    return parser.parse_args()
 
 def pareto_frontier(energy, acc):
     """Indices of non-dominated points (minimize energy, maximize accuracy)."""
@@ -31,6 +50,10 @@ def draw_frontier(ax, df, exclude_prefix="oracle", staircase=True):
         ax.plot(x, y, color="0.4", ls="--", lw=1, zorder=1)
     return front["method"].tolist()  # handy for sanity checks / the caption
 
+args = parse_args()
+os.makedirs(args.out, exist_ok=True)
+if args.reference:
+    args.results_dir="reference_results"
 
 plt.rcParams.update({"font.size": 16})
 plt.rcParams.update({"axes.titlesize": 21})
@@ -80,7 +103,7 @@ for idx, method in enumerate(methods):
     elif method == "ltta":
         marker = "^"
     style[method] = (names[idx], colors[idx], marker)
-pickle.dump(style, open("plots/style.pkl", "wb"))
+pickle.dump(style, open(f"{args.out}/style.pkl", "wb"))
 fig, axs = plt.subplots(2, 2, figsize=(10, 8))
 axs[0, 0].sharex(axs[0, 1])
 axs[1, 1].sharex(axs[1, 0])
@@ -88,7 +111,7 @@ axs[0, 0].sharey(axs[0, 1])
 axs[1, 1].sharey(axs[1, 0])
 for j, model in enumerate(models):
     for i, setting in enumerate(["episodic", "continual"]):
-        data = pd.read_csv(f"results/benchmark/{setting}_agg_log.csv")
+        data = pd.read_csv(f"{args.results_dir}/benchmark/{setting}_agg_log.csv")
 
         data_model = data[data["model"] == model]
         data_model = data_model[data_model["method"] != "gold"]
@@ -112,7 +135,6 @@ for j, model in enumerate(models):
         final_results = pd.merge(acc_results, kwh_results, on="method")
         final_results["energy_wh"] = final_results["kwh_mean"] * 1000
         final_results["energy_wh_std"] = final_results["kwh_std"] * 1000
-        print(final_results)
         for _, row in final_results.iterrows():
             m = row["method"]
             x, y = row["energy_wh"], row["acc_mean"]
@@ -229,5 +251,6 @@ for j, model in enumerate(models):
         )
         for leg in list(fig.legends):
             leg._legend_box.align = "left"
-        plt.tight_layout(pad=1.5)
-        plt.savefig("plots/fig3_resnet_vit.png", dpi=300, bbox_inches="tight")
+plt.tight_layout(pad=1.5)
+plt.savefig(f"{args.out}/fig3_resnet_vit.png", dpi=300, bbox_inches="tight")
+print(f"Saved plot to {args.out}/")

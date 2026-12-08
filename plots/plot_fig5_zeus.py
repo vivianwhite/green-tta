@@ -1,13 +1,38 @@
+import argparse
+import os
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from brokenaxes import brokenaxes
 
+def parse_args():
+    parser = argparse.ArgumentParser(description="Plot benchmark")
+    parser.add_argument(
+        "--results_dir", 
+        type=str, 
+        default="results",
+        help="location of zeus results file",
+    )
+    parser.add_argument(
+        "--out",
+        type=str,
+        default="plots",
+        help="directory to save pots in",
+    )
+    parser.add_argument("--reference", action="store_true",
+        help="use the published results in reference_results/")
+    return parser.parse_args()
+
+args = parse_args()
+os.makedirs(args.out, exist_ok=True)
+if args.reference:
+    args.results_dir="reference_results"
+
 plt.rcParams.update({"font.size": 16})
 plt.rcParams.update({"axes.titlesize": 21})
 plt.rcParams["font.family"] = "serif"
 
-file = "results/zeus/gaussian_noise_lvl_5.csv"
+file = f"{args.results_dir}/zeus/gaussian_noise_lvl_5.csv"
 data = pd.read_csv(file)
 data = data.drop("acc", axis=1)
 data = data[data.method != "oracle_0.1"]
@@ -41,7 +66,6 @@ rel = means[components].div(ref)  # each component as a multiple of the referenc
 rel["total"] = rel.sum(axis=1)
 rel = rel.sort_values("total")
 rel["xlabel"] = rel.index.map(methods)
-print(rel["xlabel"])
 
 # Std of the total (relative), for error bars
 std_total = resnet_data.groupby("method")["total_energy"].std().div(ref).loc[rel.index]
@@ -98,7 +122,7 @@ bax.axs[1].set_yticks([0, 2, 4, 6])
 bax.set_title("ResNet50 Energy Breakdown", fontsize=20)
 bax.legend(title="Component", bbox_to_anchor=(1.02, 1), loc="upper left")
 fig.canvas.draw()
-plt.savefig("plots/fig5a_resnet_zeus.png", dpi=300, bbox_inches="tight")
+plt.savefig(f"{args.out}/fig5a_resnet_zeus.png", dpi=300, bbox_inches="tight")
 
 model = "vit"
 ### VIT ###
@@ -176,4 +200,5 @@ bax.axs[1].set_yticks([0, 5, 10])
 bax.set_title("ViT-B Energy Breakdown", fontsize=20)
 bax.legend(title="Component", bbox_to_anchor=(1.02, 1), loc="upper left")
 fig.canvas.draw()
-plt.savefig("plots/fig5b_vit_zeus.png", dpi=300, bbox_inches="tight")
+plt.savefig(f"{args.out}/fig5b_vit_zeus.png", dpi=300, bbox_inches="tight")
+print(f"Saved plots to {args.out}/")

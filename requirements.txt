@@ -23,3 +23,5 @@ zeus==0.16.0
 webdataset
 einops==0.8.2
 scikit-image>=0.22.0
+cblind
+brokenaxes

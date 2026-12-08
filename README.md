@@ -27,7 +27,7 @@ agreement to its terms at [https://image-net.org/download-images](https://image-
 ## Running experiments
 * `bash scripts/run_benchmark.sh` will run the full benchmark over 3 seeds on ImageNet-C in both the episodic and continual settings. Results averaged across corruptions are saved to `results/benchmark/episodic_agg_log.csv` and `results/benchmark/continual_agg_log.csv`. We have included ours in `reference_results/` for reproducibility.
 * `bash scripts/run_zeus.sh` will run the Zeus analysis on the Gaussian noise corruption of ImageNet-C, averaged over 3 seeds. Results are saved to `results/zeus/gaussian_noise_lvl_5.csv`. We have included ours in `reference_results/` for reproducibility.  
-* `bash scripts/run_energy_bound.sh` will run the energy-bounded experiments over 3 seeds on ImageNet-C in the episodic setting. Results are saved to `results/energy_bounded.csv`. NOTE: requires the Zeus results file (`results/zeus/gaussian_noise_lvl_5.csv`), which we have included in `reference_results/`.
+* `bash scripts/run_energy_bound.sh` will run the energy-bounded experiments over 3 seeds on ImageNet-C in the episodic setting. Results are saved to `results/energy_bounded.csv`. NOTE: requires the Zeus results file (`results/zeus/gaussian_noise_lvl_5.csv`), which we have included in `reference_results/`. Run with `--reference` to load our Zeus results file.
 
 | Example command | Expected result* |
 |---|---|
@@ -46,6 +46,8 @@ agreement to its terms at [https://image-net.org/download-images](https://image-
 * `python plots/plot_fig5_zeus.py` requires `results/zeus/gaussian_noise_lvl_5.csv` to generate `plots/fig5a_resnet_zeus.png` and `plots/fig5b_vit_zeus.png`
 * `python plots/plot_fig6_bounds.py` requires `results/energy_bounded.csv` to generate `plots/fig6_bounds.png`
   
+Pass `--reference` with any plotting command to recreate paper figures using reference results.
+  
 ## Extending the benchmark
 ### Add a method
 * `git subtree add --prefix=methods/<method name> <URL_TO_METHOD_REPO> main --squash`
@@ -57,3 +59,11 @@ agreement to its terms at [https://image-net.org/download-images](https://image-
 
 ### Updating TTA + energy paper counts
 * running `python run_openalex.py` will generate new outputs from OpenAlex, which is continuously updated. Results will differ from ours, which were queried on October 26, 2026. We manually screened the returned TTA + energy paper list to find papers that include energy measurements in their results. We hope that the number of TTA papers measuring energy continues to scale upward! :chart_with_upwards_trend:
+
+## Contributing
+
+The Hammer Lab at UBC believes in open-source and DIY AI! We welcome suggestions, bug reports, and contributions. Please open an
+[issue](../../issues) to report a problem or propose a change, or send a pull request. If you add a new method or model, it would be much appreciated to include a short smoke-test command showing it runs.
+
+## Contact
+Reach out to vivwhite@cs.ubc.ca (code maintainer) with any comments or questions. 
